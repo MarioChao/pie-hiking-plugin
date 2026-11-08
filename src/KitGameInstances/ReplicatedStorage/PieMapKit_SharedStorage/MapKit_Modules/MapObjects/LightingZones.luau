@@ -53,6 +53,10 @@ table.freeze(Constants)
 
 local Globals = {}
 
+Globals.mechanic = nil :: typeof(ContainerMechanic.new(""))?
+
+Globals.heartbeatConnection = nil :: RBXScriptConnection?
+
 Globals.container_connections = {} :: {[Instance]: {RBXScriptConnection}?}
 Globals.container_configInstance = {} :: {[Instance]: Instance?}
 
@@ -61,16 +65,16 @@ Globals.lightingZoneGroup = PriorityZoneGroup.new("LocalPlayer", workspace)
 
 ---------- Local functions ----------
 
-local isSameLightingConfig
+local isSameLightingConfig: (config1: LightingConfig?, config2: LightingConfig?) -> boolean
 
-local getLightingConfig
-local updateContainerLighting
+local getLightingConfig: (parent: Instance) -> LightingConfig
+local updateContainerLighting: (container: Instance) -> ()
 
-local checkZonesLoopFrame
+local checkZonesLoopFrame: () -> ()
 
-local getConfigFromInstance
-local setUpContainer
-local cleanUpContainer
+local getConfigFromInstance: (configInstance: Instance) -> LightingZoneConfig
+local setUpContainer: (container: Instance, config: LightingZoneConfig) -> ()
+local cleanUpContainer: (container: Instance) -> ()
 
 
 ----- Helper functions -----
@@ -154,11 +158,11 @@ end
 ----- Container mechanic -----
 
 getConfigFromInstance = function(configInstance: Instance): LightingZoneConfig
-    return {
+	return {
 		configInstance = configInstance,
 		getZonePriority = function() return tonumber(configInstance:GetAttribute("ZonePriority")) or 0 end,
 		priorityUpdated = configInstance:GetAttributeChangedSignal("ZonePriority"),
-    }
+	}
 end
 
 setUpContainer = function(container: Instance, config: LightingZoneConfig)
@@ -203,31 +207,6 @@ cleanUpContainer = function(container: Instance)
 end
 
 
------ Main -----
-
-local function main()
-	if RunService:IsClient() then
-		-- Set up container mechanic
-		local mechanic = ContainerMechanic.new(Constants.configTagName)
-		mechanic:setFunction_getConfigFromInstance(getConfigFromInstance)
-		mechanic:setFunction_setUpContainer(setUpContainer)
-		mechanic:setFunction_cleanUpContainer(cleanUpContainer)
-		mechanic:setValidAncestors({workspace})
-		mechanic:run()
-
-		-- Heartbeat check on zones
-		RunService.Heartbeat:Connect(checkZonesLoopFrame)
-	elseif RunService:IsServer() then
-		-- Do nothing
-	end
-end
-
-
----------- Calling function ----------
-
-main()
-
-
 ---------- Module ----------
 
 local Module = {}
@@ -241,6 +220,38 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- No need to do anything
+end
+
+function Module.start()
+	if RunService:IsClient() then
+		-- Set up container mechanic
+		local mechanic = ContainerMechanic.new(Constants.configTagName)
+		Globals.mechanic = mechanic
+		mechanic:setFunction_getConfigFromInstance(getConfigFromInstance)
+		mechanic:setFunction_setUpContainer(setUpContainer)
+		mechanic:setFunction_cleanUpContainer(cleanUpContainer)
+		mechanic:setValidAncestors({workspace})
+		mechanic:run()
+
+		-- Heartbeat check on zones
+		if Globals.heartbeatConnection then
+			Globals.heartbeatConnection:Disconnect()
+		end
+		Globals.heartbeatConnection = RunService.Heartbeat:Connect(checkZonesLoopFrame)
+	elseif RunService:IsServer() then
+		-- Do nothing
+	end
+end
+
+function Module.terminate()
+	if Globals.mechanic then
+		Globals.mechanic:terminate()
+		Globals.mechanic = nil
+	end
+	if Globals.heartbeatConnection then
+		Globals.heartbeatConnection:Disconnect()
+		Globals.heartbeatConnection = nil
+	end
 end
 
 

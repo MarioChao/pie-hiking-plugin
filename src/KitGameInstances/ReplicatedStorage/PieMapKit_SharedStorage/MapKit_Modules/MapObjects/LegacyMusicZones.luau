@@ -45,12 +45,11 @@ Globals.tagged_tempInstances = {} :: {[Instance]: {Instance}?}
 
 ---------- Local functions ----------
 
-local getAudioInfo
-local createSoundFromAudioInfo
+local getAudioInfo: (container: Instance) -> AudioInfo?
+local createSoundFromAudioInfo: (audioInfo: AudioInfo) -> Sound
 
-local setUpObjectContainer
-local cleanUpObjectContainer
-local validateObject
+local setUpObjectContainer: (container: Instance) -> ()
+local cleanUpObjectContainer: (container: Instance) -> ()
 
 
 ----- Music functions -----
@@ -146,10 +145,6 @@ cleanUpObjectContainer = function(container: Instance)
 	end
 end
 
-validateObject = function(object: Instance)
-	return object:IsA("Instance")
-end
-
 
 ---------- Module ----------
 
@@ -160,7 +155,7 @@ local Module = {}
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
@@ -175,12 +170,20 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
 	-- Clean up object
 	cleanUpObjectContainer(object)
+end
+
+function Module.start()
+	-- No need to do anything
+end
+
+function Module.terminate()
+	-- No need to do anything
 end
 
 

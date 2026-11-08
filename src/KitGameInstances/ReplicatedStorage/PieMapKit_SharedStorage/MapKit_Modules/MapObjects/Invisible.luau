@@ -28,12 +28,11 @@ Globals.taggedContainer_object_connections = {} :: {[Instance]: ObjectConnection
 
 ---------- Local functions ----------
 
-local setUpChildObject
-local onChildObjectAdded
-local cleanUpChildObject
-local setUpObjectContainer
-local cleanUpObjectContainer
-local validateObject
+local setUpChildObject: (container: Instance, object: Instance) -> ()
+local onChildObjectAdded: (container: Instance, child: Instance) -> ()
+local cleanUpChildObject: (container: Instance, child: Instance) -> ()
+local setUpObjectContainer: (container: Instance) -> ()
+local cleanUpObjectContainer: (container: Instance) -> ()
 
 
 ----- Container functions -----
@@ -121,10 +120,6 @@ cleanUpObjectContainer = function(container: Instance)
 	end
 end
 
-validateObject = function(object: Instance)
-	return object:IsA("Instance")
-end
-
 
 ---------- Module ----------
 
@@ -135,12 +130,12 @@ local Module = {}
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
 	-- Validate unique
-	if Globals.taggedContainer_object_connections [object] then
+	if Globals.taggedContainer_object_connections[object] then
 		return
 	end
 
@@ -150,12 +145,20 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
 	-- Clean up object
 	cleanUpObjectContainer(object)
+end
+
+function Module.start()
+	-- No need to do anything
+end
+
+function Module.terminate()
+	-- No need to do anything
 end
 
 

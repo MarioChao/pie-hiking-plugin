@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PieMapKit_SharedStorage = ReplicatedStorage:WaitForChild("PieMapKit_SharedStorage")
 
 local MapKit_Modules = PieMapKit_SharedStorage:WaitForChild("MapKit_Modules")
-require(MapKit_Modules.MapObjects)
+require(MapKit_Modules:WaitForChild("MapObjects"))
 
 
 ---------- Constants ----------

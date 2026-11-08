@@ -1,9 +1,6 @@
 --!strict
+
 -- Position Teleporters Module
-
-
----------- Module ----------
-local Module = {}
 
 
 ---------- Services ----------
@@ -16,9 +13,6 @@ local TweenService = game:GetService("TweenService")
 ---------- Types ----------
 
 type ObjectConnections = {[Instance]: {RBXScriptConnection}}
-
-
----------- Instances ----------
 
 
 ---------- Constants ----------
@@ -39,20 +33,37 @@ Globals.taggedContainerConnections = {} :: {[Instance]: ObjectConnections}
 Globals.teleportPlayer_throttled = {} :: {[Player]: boolean}
 
 
----------- Helper functions ----------
+---------- Local functions ----------
 
-local function getRandomElement<T>(source: {T}): T
+local getRandomElement: <T>(source: {T}) -> T
+local createDefault: <K, V>(table: {[K]: V}, key: K, default: V) -> ()
+local transitionPivotToPosition: (pivotInstance: PVInstance, targetPosition: Vector3, transitionTime: number) -> ()
+
+local onTeleporterActivated: (container: Instance, character: Model?) -> ()
+
+local setUpChildObject1: (container: Instance, part: BasePart) -> ()
+local onChildObjectAdded1: (container: Instance, child: Instance) -> ()
+local cleanUpChildObject1: (container: Instance, child: Instance) -> ()
+local setUpObjectSubcontainer1: (container: Instance) -> ()
+
+local setUpObjectContainer: (container: Instance) -> ()
+local cleanUpObjectContainer: (container: Instance) -> ()
+
+
+----- Helper -----
+
+getRandomElement = function<T>(source: {T}): T
 	local index = math.random(1, #source)
 	return source[index]
 end
 
-local function createDefault<K, V>(table: {[K]: V}, key: K, default: V)
+createDefault = function<K, V>(table: {[K]: V}, key: K, default: V)
 	if not table[key] then
 		table[key] = default
 	end
 end
 
-local function transitionPivotToPosition(pivotInstance: PVInstance, targetPosition: Vector3, transitionTime: number)
+transitionPivotToPosition = function(pivotInstance: PVInstance, targetPosition: Vector3, transitionTime: number)
 	local initialPosition = pivotInstance:GetPivot().Position
 	local startTime = time()
 	local currentTime = 0
@@ -78,7 +89,7 @@ end
 ---------- Local functions ----------
 -- Define general functions here
 
-local function onTeleporterActivated(container: Instance, character: Model?)
+onTeleporterActivated = function(container: Instance, character: Model?)
 	-- Validate player
 	local player = Players:GetPlayerFromCharacter(character)
 	if not (character and player) then
@@ -148,7 +159,7 @@ end
 
 -- For subcontainer 1 (teleporters)
 
-local function setUpChildObject1(container: Instance, part: BasePart)
+setUpChildObject1 = function(container: Instance, part: BasePart)
 	-- Get container connections
 	local objectConnections = Globals.taggedContainerConnections[container]
 
@@ -162,7 +173,7 @@ local function setUpChildObject1(container: Instance, part: BasePart)
 	end))
 end
 
-local function onChildObjectAdded1(container: Instance, child: Instance)
+onChildObjectAdded1 = function(container: Instance, child: Instance)
 	-- Validate child
 	if not child:IsA("BasePart") then
 		return
@@ -180,7 +191,7 @@ local function onChildObjectAdded1(container: Instance, child: Instance)
 	setUpChildObject1(container, child)
 end
 
-local function cleanUpChildObject1(container: Instance, child: Instance)
+cleanUpChildObject1 = function(container: Instance, child: Instance)
 	-- Get container connections
 	local objectConnections = Globals.taggedContainerConnections[container]
 
@@ -191,7 +202,7 @@ local function cleanUpChildObject1(container: Instance, child: Instance)
 	objectConnections[child] = nil
 end
 
-local function setUpObjectSubcontainer1(container: Instance)
+setUpObjectSubcontainer1 = function(container: Instance)
 	-- Get container connections
 	local objectConnections = Globals.taggedContainerConnections[container]
 
@@ -253,7 +264,7 @@ end
 
 -- The container
 
-local function setUpObjectContainer(container: Instance)
+setUpObjectContainer = function(container: Instance)
 	-- Validate environment
 	if container:GetAttribute("IsServerSided") == true then
 		if not RunService:IsServer() then
@@ -272,7 +283,7 @@ local function setUpObjectContainer(container: Instance)
 	setUpObjectSubcontainer1(container)
 end
 
-local function cleanUpObjectContainer(container: Instance)
+cleanUpObjectContainer = function(container: Instance)
 	-- Disconnect and remove stored connections
 	if Globals.taggedContainerConnections[container] then
 		for object, connections in Globals.taggedContainerConnections[container] do
@@ -285,16 +296,17 @@ local function cleanUpObjectContainer(container: Instance)
 	end
 end
 
-local function validateObject(object: Instance)
-	return object:IsA("Instance")
-end
+
+---------- Module ----------
+
+local Module = {}
 
 
----------- Module functions ----------
+----- Module fields -----
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
@@ -309,7 +321,7 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("Instance") then
 		return
 	end
 
@@ -317,6 +329,16 @@ function Module.removeInstance(object: Instance)
 	cleanUpObjectContainer(object)
 end
 
+function Module.start()
+	-- No need to do anything
+end
+
+function Module.terminate()
+	-- No need to do anything
+end
+
 
 ---------- Return module ----------
+
+table.freeze(Module)
 return Module

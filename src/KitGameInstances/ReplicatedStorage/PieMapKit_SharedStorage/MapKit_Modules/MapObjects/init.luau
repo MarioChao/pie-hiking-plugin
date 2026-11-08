@@ -27,6 +27,8 @@ local LegacyMusicZones = require(script:WaitForChild("LegacyMusicZones"))
 type ObjectModule = {
 	addInstance: (Instance) -> any,
 	removeInstance: (Instance) -> any,
+	start: () -> any,
+	terminate: () -> any,
 }
 
 
@@ -68,10 +70,14 @@ local setUpTags
 
 setUpTags = function()
 	for tagName, module in Constants.objectTag_module do
+		-- Connect addInstance & removeInstance
 		local collection = ScopedCollection.new(tagName, Constants.validAncestors)
 		collection:setFunction_onLoaded(module.addInstance)
 		collection:setFunction_onUnloaded(module.removeInstance)
 		collection:start()
+
+		-- Start the module
+		module.start()
 	end
 end
 

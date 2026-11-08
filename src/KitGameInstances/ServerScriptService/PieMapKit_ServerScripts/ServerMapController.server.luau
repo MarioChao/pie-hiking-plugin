@@ -23,8 +23,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local PieMapKit_SharedStorage = ReplicatedStorage:FindFirstChild("PieMapKit_SharedStorage")
 
 local MapKit_Modules = PieMapKit_SharedStorage:WaitForChild("MapKit_Modules")
-local DreamMaps = require(MapKit_Modules.DreamMaps)
-require(MapKit_Modules.MapObjects)
+local DreamMaps = require(MapKit_Modules:WaitForChild("DreamMaps"))
+require(MapKit_Modules:WaitForChild("MapObjects"))
 
 
 ---------- Constants ----------

@@ -1,9 +1,6 @@
 --!strict
+
 -- Hike Checkpoints Module
-
-
----------- Module ----------
-local Module = {}
 
 
 ---------- Services ----------
@@ -13,29 +10,38 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 
----------- Types ----------
+---------- Globals ----------
 
+local Globals = {}
 
----------- Instances ----------
+Globals.player_characterAddedConnection = {} :: {[Player]: RBXScriptConnection}
 
-
----------- Variables ----------
-
-local taggedConnections: {[BasePart]: {RBXScriptConnection}} = {}
-
-local playerCheckpoint: {[Player]: BasePart} = {}
+Globals.part_taggedConnections = {} :: {[BasePart]: {RBXScriptConnection}}
+Globals.player_checkpointPart = {} :: {[Player]: BasePart}
 
 
 ---------- Local functions ----------
--- Define general functions here
 
-local function playCheckpointEffect(part: BasePart)
+local playCheckpointEffect: (part: BasePart) -> ()
+local onCheckpointTouched: (checkpointPart: BasePart, otherPart: BasePart) -> ()
+local setUpObject: (part: BasePart) -> ()
+local cleanUpObject: (part: BasePart) -> ()
+
+local onCharacterAdded: (character: Model, player: Player) -> ()
+local onPlayerAdded: (player: Player) -> ()
+local onPlayerRemoving: (player: Player) -> ()
+local allPlayerEvents: () -> ()
+
+
+----- Checkpoint -----
+
+playCheckpointEffect = function(part: BasePart)
 	local sparkle = Instance.new("Sparkles")
 	sparkle.Parent = part
 	Debris:AddItem(sparkle, 2)
 end
 
-local function onCheckpointTouched(checkpointPart: BasePart, otherPart: BasePart)
+onCheckpointTouched = function(checkpointPart: BasePart, otherPart: BasePart)
 	-- Validate player
 	local character = otherPart.Parent
 	local player = Players:GetPlayerFromCharacter(character)
@@ -50,21 +56,24 @@ local function onCheckpointTouched(checkpointPart: BasePart, otherPart: BasePart
 	end
 
 	-- Validate new checkpoint
-	if not (playerCheckpoint[player] ~= checkpointPart) then
+	if not (Globals.player_checkpointPart[player] ~= checkpointPart) then
 		return
 	end
 
 	-- Set checkpoint
-	playerCheckpoint[player] = checkpointPart
+	Globals.player_checkpointPart[player] = checkpointPart
 
 	-- Checkpoint effect
 	playCheckpointEffect(checkpointPart)
 end
 
-local function setUpObject(part: BasePart)
+
+----- Mechanic -----
+
+setUpObject = function(part: BasePart)
 	-- Set up connections
 	local connections = {}
-	taggedConnections[part] = connections
+	Globals.part_taggedConnections[part] = connections
 
 	-- Create connections
 	table.insert(connections, part.Touched:Connect(function(otherPart: BasePart)
@@ -72,33 +81,29 @@ local function setUpObject(part: BasePart)
 	end))
 end
 
-local function cleanUpObject(part: BasePart)
+cleanUpObject = function(part: BasePart)
 	-- Disconnect and remove stored connections
-	if taggedConnections[part] then
-		for _, connection in taggedConnections[part] do
+	if Globals.part_taggedConnections[part] then
+		for _, connection in Globals.part_taggedConnections[part] do
 			connection:Disconnect()
 		end
-		taggedConnections[part] = nil
+		Globals.part_taggedConnections[part] = nil
 	end
 
 	-- Remove checkpoints containing part
-	for player, checkpoint in playerCheckpoint do
+	for player, checkpoint in Globals.player_checkpointPart do
 		if part == checkpoint then
-			playerCheckpoint[player] = nil
+			Globals.player_checkpointPart[player] = nil
 		end
 	end
 end
 
-local function validateObject(object: Instance)
-	return object:IsA("BasePart")
-end
 
+----- Player events -----
 
----------- Event functions ----------
-
-local function onCharacterAdded(character: Model, player: Player)
+onCharacterAdded = function(character: Model, player: Player)
 	-- Validate existing checkpoint
-	local checkpointPart = playerCheckpoint[player]
+	local checkpointPart = Globals.player_checkpointPart[player]
 	if not checkpointPart then
 		return
 	end
@@ -121,17 +126,26 @@ local function onCharacterAdded(character: Model, player: Player)
 	-- character:PivotTo(checkpointCFrame)
 end
 
-local function onPlayerAdded(player: Player)
-	player.CharacterAdded:Connect(function(character: Model)
+onPlayerAdded = function(player: Player)
+	if Globals.player_characterAddedConnection[player] then
+		Globals.player_characterAddedConnection[player]:Disconnect()
+	end
+	Globals.player_characterAddedConnection[player] = player.CharacterAdded:Connect(function(character: Model)
 		onCharacterAdded(character, player)
 	end)
 end
 
-local function onPlayerRemoving(player: Player)
-	playerCheckpoint[player] = nil
+onPlayerRemoving = function(player: Player)
+	Globals.player_checkpointPart[player] = nil
+
+	-- Clean up character added
+	if Globals.player_characterAddedConnection[player] then
+		Globals.player_characterAddedConnection[player]:Disconnect()
+	end
+	Globals.player_characterAddedConnection[player] = nil
 end
 
-local function allPlayerEvents()
+allPlayerEvents = function()
 	local players = Players:GetPlayers()
 	task.defer(function()
 		for _, player in players do
@@ -143,16 +157,21 @@ local function allPlayerEvents()
 end
 
 
----------- Module functions ----------
+---------- Module ----------
+
+local Module = {}
+
+
+----- Module fields -----
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
 	-- Validate unique
-	if taggedConnections[object] then
+	if Globals.part_taggedConnections[object] then
 		return
 	end
 
@@ -162,7 +181,7 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
@@ -170,9 +189,7 @@ function Module.removeInstance(object: Instance)
 	cleanUpObject(object)
 end
 
-
----------- Set up function ----------
-local function initSetUp()
+function Module.start()
 	if RunService:IsClient() then
 		-- For local player
 		onPlayerAdded(Players.LocalPlayer)
@@ -182,10 +199,12 @@ local function initSetUp()
 	end
 end
 
-
----------- Calling / connecting functions ----------
-initSetUp()
+function Module.terminate()
+	onPlayerRemoving(Players.LocalPlayer)
+end
 
 
 ---------- Return module ----------
+
+table.freeze(Module)
 return Module

@@ -1,9 +1,6 @@
 --!strict
+
 -- Burn Bricks Module
-
-
----------- Module ----------
-local Module = {}
 
 
 ---------- Services ----------
@@ -22,20 +19,47 @@ type BurnBrickAttributes = {
 }
 
 
----------- Instances ----------
+---------- Constants ----------
 
-local MapKit_Events = PieMapKit_SharedStorage:WaitForChild("MapKit_Events")
-local BurnPieRemote = MapKit_Events.BurnPieRemote
+local Constants = {}
+
+do
+	local _MapKit_Events = PieMapKit_SharedStorage:WaitForChild("MapKit_Events")
+	Constants.burnPieRemote = _MapKit_Events.BurnPieRemote
+end
+
+table.freeze(Constants)
 
 
----------- Variables ----------
+---------- Globals ----------
 
-local taggedConnections: {[BasePart]: {RBXScriptConnection}} = {}
+local Globals = {}
+
+Globals.burnPieRemoteEventConnection = nil :: RBXScriptConnection?
+
+Globals.taggedConnections = {} :: {[BasePart]: {RBXScriptConnection}}
 
 
----------- Helper functions ----------
+---------- Local functions ----------
 
-local function getPieModel(instance: Instance?): Model?
+local getPieModel: (instance: Instance?) -> Model?
+local validatePieOwner: (pie: Model, player: Player) -> boolean
+local assureColor3: (value: any, default: Color3) -> Color3
+
+local burnPieAction: (pie: Model, burnColor: Color3) -> ()
+local destroyPie: (pie: Model, delaySeconds: number) -> ()
+local burnPieServer: (pie: Model, brickAttributes: BurnBrickAttributes) -> ()
+local onBurnBrickTouched: (brickAttributes: BurnBrickAttributes, otherPart: BasePart) -> ()
+
+local setUpObject: (part: BasePart) -> ()
+local cleanUpObject: (part: BasePart) -> ()
+
+local onBurnPieServerEvent: (caller: Player, action: string, pie: Model, ...any) -> ()
+
+
+----- Helper functions -----
+
+getPieModel = function(instance: Instance?): Model?
 	-- Find a pie model by looking through the parent instances
 	local loopCount = 0
 	while instance and loopCount < 20 do
@@ -52,11 +76,35 @@ local function getPieModel(instance: Instance?): Model?
 	return nil
 end
 
+validatePieOwner = function(pie: Model, player: Player): boolean
+	-- Validate parameters
+	if not (pie and typeof(pie) == "Instance") then
+		return false
+	end
 
----------- Local functions ----------
--- Define general functions here
+	-- Validate creator
+	local creatorObjectValue = pie:FindFirstChild("Creator")
+	local creator = creatorObjectValue and creatorObjectValue:IsA("ObjectValue") and creatorObjectValue.Value
+	if not creator then
+		return false
+	end
 
-local function burnPieAction(pie: Model, burnColor: Color3)
+	-- Check player match
+	return creator == player
+end
+
+assureColor3 = function(value: any, default: Color3): Color3
+	if typeof(value) == "Color3" then
+		return value
+	else
+		return default
+	end
+end
+
+
+----- Burn functions -----
+
+burnPieAction = function(pie: Model, burnColor: Color3)
 	-- Validate main part
 	local mainPart = pie:FindFirstChild("MainPart") or pie:FindFirstChildWhichIsA("BasePart")
 	if not mainPart then
@@ -79,11 +127,11 @@ local function burnPieAction(pie: Model, burnColor: Color3)
 	end
 end
 
-local function destroyPie(pie: Model, delaySeconds: number)
+destroyPie = function(pie: Model, delaySeconds: number)
 	Debris:AddItem(pie, delaySeconds)
 end
 
-local function burnPieServer(pie: Model, brickAttributes: BurnBrickAttributes)
+burnPieServer = function(pie: Model, brickAttributes: BurnBrickAttributes)
 	-- Get burn info
 	local burnColor = brickAttributes["BurnColor"] or Color3.new()
 	local burnSeconds = brickAttributes["BurnSeconds"] or 1
@@ -100,7 +148,7 @@ local function burnPieServer(pie: Model, brickAttributes: BurnBrickAttributes)
 	destroyPie(pie, burnSeconds)
 end
 
-local function onBurnBrickTouched(brickAttributes: BurnBrickAttributes, otherPart: BasePart)
+onBurnBrickTouched = function(brickAttributes: BurnBrickAttributes, otherPart: BasePart)
 	-- Validate pie
 	local pieModel = getPieModel(otherPart)
 	if not pieModel then
@@ -125,20 +173,20 @@ local function onBurnBrickTouched(brickAttributes: BurnBrickAttributes, otherPar
 	-- Check environment
 	if RunService:IsClient() then
 		-- Burn pie on server
-		BurnPieRemote:FireServer("BurnPie", pieModel, brickAttributes)
+		Constants.burnPieRemote:FireServer("BurnPie", pieModel, brickAttributes)
 	end
 end
 
-local function setUpObject(part: BasePart)
+setUpObject = function(part: BasePart)
 	-- Get attributes
 	local attributes = {
-		BurnColor = part:GetAttribute("BurnColor"),
-		BurnSeconds = part:GetAttribute("BurnSeconds"),
+		BurnColor = assureColor3(part:GetAttribute("BurnColor"), Color3.new(0, 0, 0)),
+		BurnSeconds = tonumber(part:GetAttribute("BurnSeconds")) or 1,
 	}
 
 	-- Set up connections
 	local connections = {}
-	taggedConnections[part] = connections
+	Globals.taggedConnections[part] = connections
 
 	-- Create connections
 	table.insert(connections, part.TouchEnded:Connect(function(otherPart: BasePart)
@@ -146,41 +194,20 @@ local function setUpObject(part: BasePart)
 	end))
 end
 
-local function cleanUpObject(part: BasePart)
+cleanUpObject = function(part: BasePart)
 	-- Disconnect and remove stored connections
-	if taggedConnections[part] then
-		for _, connection in taggedConnections[part] do
+	if Globals.taggedConnections[part] then
+		for _, connection in Globals.taggedConnections[part] do
 			connection:Disconnect()
 		end
-		taggedConnections[part] = nil
+		Globals.taggedConnections[part] = nil
 	end
 end
 
-local function validateObject(object: Instance): boolean
-	return object:IsA("BasePart")
-end
 
-local function validatePieOwner(pie: Model, player: Player): boolean
-	-- Validate parameters
-	if not (pie and typeof(pie) == "Instance") then
-		return
-	end
+----- Events -----
 
-	-- Validate creator
-	local CreatorValue: ObjectValue = pie:FindFirstChild("Creator")
-	local Creator = CreatorValue and CreatorValue.Value
-	if not Creator then
-		return false
-	end
-
-	-- Check player match
-	return Creator == player
-end
-
-
----------- Event functions ----------
-
-local function onBurnPieServerEvent(caller: Player, action: string, pie: Model, ...)
+onBurnPieServerEvent = function(caller: Player, action: string, pie: Model, ...)
 	-- Validate player
 	if not validatePieOwner(pie, caller) then
 		return
@@ -193,16 +220,21 @@ local function onBurnPieServerEvent(caller: Player, action: string, pie: Model, 
 end
 
 
----------- Module functions ----------
+---------- Module ----------
+
+local Module = {}
+
+
+----- Module fields -----
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
 	-- Validate unique
-	if taggedConnections[object] then
+	if Globals.taggedConnections[object] then
 		return
 	end
 
@@ -212,7 +244,7 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
@@ -220,13 +252,25 @@ function Module.removeInstance(object: Instance)
 	cleanUpObject(object)
 end
 
+function Module.start()
+	if RunService:IsClient() then
+	elseif RunService:IsServer() then
+		if Globals.burnPieRemoteEventConnection then
+			Globals.burnPieRemoteEventConnection:Disconnect()
+		end
+		Globals.burnPieRemoteEventConnection = Constants.burnPieRemote.OnServerEvent:Connect(onBurnPieServerEvent)
+	end
+end
 
----------- Calling / connecting functions ----------
-
-if RunService:IsServer() then
-	BurnPieRemote.OnServerEvent:Connect(onBurnPieServerEvent)
+function Module.terminate()
+	if Globals.burnPieRemoteEventConnection then
+		Globals.burnPieRemoteEventConnection:Disconnect()
+	end
+	Globals.burnPieRemoteEventConnection = nil
 end
 
 
 ---------- Return module ----------
+
+table.freeze(Module)
 return Module

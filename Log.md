@@ -4,6 +4,13 @@ TODO:
 - Simplify code for activators (ex: touch, zone).
 - Revamp music system.
 
+## [v1.9.6] Object scripts cleanup | 2026/11/07
+
+Cleaned up the scripts for map kit objects.
+- Added `Module.start()` and `Module.terminate()` for objects with additional connections (`BurnBricks`, `LightingZones`, `MusicZones`).
+- Refactored to a consistent format (validate-services-imports-types-constants-globals-functions-module).
+- Refactored template modules to `TemplateContainerMechanic` and `TemplateTaggedMechanic`.
+
 ## [v1.9.5] Zipline transport v0.7.2 | 2026/10/18
 
 Migrated zipline transport to v0.7.2, which fixes kit errors when using the new PlayerModule with [InputActionSystem](https://create.roblox.com/docs/input/input-action-system).

@@ -1,9 +1,6 @@
 --!strict
+
 -- Damage Bricks Module
-
-
----------- Module ----------
-local Module = {}
 
 
 ---------- Services ----------
@@ -23,22 +20,44 @@ type DamageBrickAttributes = {
 }
 
 
----------- Instances ----------
+---------- Constants ----------
 
-local MapKit_Events = PieMapKit_SharedStorage:WaitForChild("MapKit_Events")
-local DamageBindable = MapKit_Events.DamageBindable
-local DamageRemote = MapKit_Events.DamageRemote
+local Constants = {}
+
+do
+	local _MapKit_Events = PieMapKit_SharedStorage:WaitForChild("MapKit_Events")
+	Constants.damageBindable = _MapKit_Events.DamageBindable
+	Constants.damageRemote = _MapKit_Events.DamageRemote
+end
+
+table.freeze(Constants)
 
 
----------- Variables ----------
+---------- Globals ----------
 
-local taggedConnections: {[BasePart]: {RBXScriptConnection}} = {}
+local Globals = {}
+
+Globals.taggedConnections = {} :: {[BasePart]: {RBXScriptConnection}}
 
 
----------- Helper functions ----------
+---------- Local functions ----------
+
+local getAndValidateCharacterFromPart: (part: BasePart) -> Model?
+
+local _damagePlayerClient: (amount: number) -> ()
+local _damageNpcServer: (character: Model, amount: number) -> ()
+local damagePlayer: (player: Player, amount: number) -> ()
+local damageNpc: (character: Model, amount: number) -> ()
+local onDamageBrickTouched: (brickAttributes: DamageBrickAttributes, otherPart: BasePart) -> ()
+
+local setUpObject: (part: BasePart) -> ()
+local cleanUpObject: (part: BasePart) -> ()
+
+
+----- Helper functions -----
 
 -- Get the part's parent, checking if it is a character model with a `Humanoid`
-local function getAndValidateCharacterFromPart(part: BasePart): Model?
+getAndValidateCharacterFromPart = function(part: BasePart): Model?
 	-- Validate part
 	if not part:IsA("BasePart") then
 		return nil
@@ -61,20 +80,19 @@ local function getAndValidateCharacterFromPart(part: BasePart): Model?
 end
 
 
----------- Local functions ----------
--- Define general functions here
+----- Damage functions -----
 
-local function _damagePlayerClient(amount: number)
+_damagePlayerClient = function(amount: number)
 	-- Fire event to deal damage on server
-	DamageRemote:FireServer("DamagePlayer", amount)
+	Constants.damageRemote:FireServer("DamagePlayer", amount)
 end
 
-local function _damageNpcServer(character: Model, amount: number)
+_damageNpcServer = function(character: Model, amount: number)
 	-- Fire event
-	DamageBindable:Fire("DamageNpc", character, amount)
+	Constants.damageBindable:Fire("DamageNpc", character, amount)
 end
 
-local function damagePlayer(player: Player, amount: number)
+damagePlayer = function(player: Player, amount: number)
 	-- Validate client environment
 	if not RunService:IsClient() then
 		return
@@ -89,7 +107,7 @@ local function damagePlayer(player: Player, amount: number)
 	_damagePlayerClient(amount)
 end
 
-local function damageNpc(character: Model, amount: number)
+damageNpc = function(character: Model, amount: number)
 	-- Validate server environment
 	if not RunService:IsServer() then
 		return
@@ -99,7 +117,7 @@ local function damageNpc(character: Model, amount: number)
 	_damageNpcServer(character, amount)
 end
 
-local function onDamageBrickTouched(brickAttributes: DamageBrickAttributes, otherPart: BasePart)
+onDamageBrickTouched = function(brickAttributes: DamageBrickAttributes, otherPart: BasePart)
 	-- Validate character
 	local character = getAndValidateCharacterFromPart(otherPart)
 	if not character then
@@ -127,17 +145,20 @@ local function onDamageBrickTouched(brickAttributes: DamageBrickAttributes, othe
 	end
 end
 
-local function setUpObject(part: BasePart)
+
+----- Mechanic -----
+
+setUpObject = function(part: BasePart)
 	-- Get attributes
 	local attributes = {
-		Damage = part:GetAttribute("Damage"),
-		DamagesPlayer = part:GetAttribute("DamagesPlayer"),
-		DamagesNpc = part:GetAttribute("DamagesNpc"),
+		Damage = tonumber(part:GetAttribute("Damage")) or 10,
+		DamagesPlayer = part:GetAttribute("DamagesPlayer") == true,
+		DamagesNpc = part:GetAttribute("DamagesNpc") == true,
 	}
 
 	-- Set up connections
 	local connections = {}
-	taggedConnections[part] = connections
+	Globals.taggedConnections[part] = connections
 
 	-- Create connections
 	table.insert(connections, part.Touched:Connect(function(otherPart: BasePart)
@@ -145,31 +166,32 @@ local function setUpObject(part: BasePart)
 	end))
 end
 
-local function cleanUpObject(part: BasePart)
+cleanUpObject = function(part: BasePart)
 	-- Disconnect and remove stored connections
-	if taggedConnections[part] then
-		for _, connection in taggedConnections[part] do
+	if Globals.taggedConnections[part] then
+		for _, connection in Globals.taggedConnections[part] do
 			connection:Disconnect()
 		end
-		taggedConnections[part] = nil
+		Globals.taggedConnections[part] = nil
 	end
 end
 
-local function validateObject(object: Instance)
-	return object:IsA("BasePart")
-end
+
+---------- Module ----------
+
+local Module = {}
 
 
----------- Module functions ----------
+----- Module fields -----
 
 function Module.addInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
 	-- Validate unique
-	if taggedConnections[object] then
+	if Globals.taggedConnections[object] then
 		return
 	end
 
@@ -179,7 +201,7 @@ end
 
 function Module.removeInstance(object: Instance)
 	-- Validate object
-	if not validateObject(object) then
+	if not object:IsA("BasePart") then
 		return
 	end
 
@@ -187,6 +209,16 @@ function Module.removeInstance(object: Instance)
 	cleanUpObject(object)
 end
 
+function Module.start()
+	-- No need to do anything
+end
+
+function Module.terminate()
+	-- No need to do anything
+end
+
 
 ---------- Return module ----------
+
+table.freeze(Module)
 return Module
