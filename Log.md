@@ -4,7 +4,13 @@ TODO:
 - Simplify code for activators (ex: touch, zone).
 - Revamp music system.
 
-## [v1.9.6] Object scripts cleanup | 2026/11/07
+## [v1.9.7] Synchronized spinners | 2026/11/07 (2)
+
+Added new `SyncedSpinnerConstraint` tag.
+- Applied to spinner constraints ([CylindricalConstraint](https://create.roblox.com/docs/reference/engine/classes/CylindricalConstraint) & [HingeConstraint](https://create.roblox.com/docs/reference/engine/classes/HingeConstraint)) when using `Motor` actuator type.
+- Angular velocities are automatically adjusted so the spinners stay in sync.
+
+## [v1.9.6] Object scripts cleanup | 2026/11/07 (1)
 
 Cleaned up the scripts for map kit objects.
 - Added `Module.start()` and `Module.terminate()` for objects with additional connections (`BurnBricks`, `LightingZones`, `MusicZones`).

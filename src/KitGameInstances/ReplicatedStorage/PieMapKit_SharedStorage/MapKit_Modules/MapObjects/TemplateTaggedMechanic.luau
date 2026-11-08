@@ -14,6 +14,11 @@ local _PieMapKit_SharedStorage = script.Parent.Parent.Parent
 local _OtherModules = _PieMapKit_SharedStorage:WaitForChild("OtherModules")
 
 
+---------- Types ----------
+
+type TemplateInfo = {}
+
+
 ---------- Constants ----------
 
 local Constants = {}

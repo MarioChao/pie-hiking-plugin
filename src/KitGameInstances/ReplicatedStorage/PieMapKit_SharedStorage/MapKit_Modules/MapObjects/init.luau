@@ -17,6 +17,7 @@ local Invisible = require(script:WaitForChild("Invisible"))
 local PositionTeleporters = require(script:WaitForChild("PositionTeleporters"))
 local MusicZones = require(script:WaitForChild("MusicZones"))
 local LightingZones = require(script:WaitForChild("LightingZones"))
+local SyncedSpinnerConstraints = require(script:WaitForChild("SyncedSpinnerConstraints"))
 
 local LegacyLightingZones = require(script:WaitForChild("LegacyLightingZones"))
 local LegacyMusicZones = require(script:WaitForChild("LegacyMusicZones"))
@@ -43,6 +44,7 @@ do
 		["HikeCheckpoint"] = HikeCheckpoints,
 		["PositionTeleporter"] = PositionTeleporters,
 		["Invisible"] = Invisible,
+		["SyncedSpinnerConstraint"] = SyncedSpinnerConstraints,
 
 		-- Container mechanics
 		["MusicZoneConfig"] = MusicZones,
