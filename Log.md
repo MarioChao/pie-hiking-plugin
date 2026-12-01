@@ -4,6 +4,12 @@ TODO:
 - Simplify code for activators (ex: touch, zone).
 - Revamp music system.
 
+## [v1.9.9] More of respawn | 2026/12/01
+
+Added a server-side checkpoint respawn system:
+- Fires a remote event for teleporting characters one frame after the character appears in `workspace` on the server.
+- Client-side script will teleport the player when receiving either `CharacterAdded` event on the client or this remote event.
+
 ## [v1.9.8] Improved respawn + System modules | 2026/11/29 - 11/30
 
 Improved damage & respawn:

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local _PieMapKit_ServerScripts = script.Parent
 local _MapKit_ServerSystems = _PieMapKit_ServerScripts.MapKit_ServerSystems
+local CheckpointRespawnSystem = require(_MapKit_ServerSystems.CheckpointRespawnSystem)
 local CollisionGroups = require(_MapKit_ServerSystems.CollisionGroups)
 local DamageSystem = require(_MapKit_ServerSystems.DamageSystem)
 local LoadLightingSystem = require(_MapKit_ServerSystems.LoadLightingSystem)
@@ -39,6 +40,7 @@ local function main()
     CollisionGroups.setUp()
 
     -- Set up gameplay
+    CheckpointRespawnSystem.start()
     DamageSystem.start()
     LoadLightingSystem.start()
 
