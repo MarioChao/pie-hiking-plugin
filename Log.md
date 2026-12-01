@@ -4,6 +4,25 @@ TODO:
 - Simplify code for activators (ex: touch, zone).
 - Revamp music system.
 
+## [v1.9.8] Improved respawn + System modules | 2026/11/29 - 11/30
+
+Improved damage & respawn:
+- Damage bricks no longer deals damage when players touch it immediately prior to respawning.
+- Checkpoints loading should now be faster & more reliable.
+
+Converted server & client scripts to system modules.
+- Only one main client `Script` and server `Script` remains.
+  - Better coordinates script execution.
+  - Removes the need to validate container in multiple scripts.
+- Renamed `MapKit_Modules` to `MapKit_Systems`.
+- Moved `DreamMaps` module to be under `PieMapKit_ServerScripts` > `MapKit_ServerModules`.
+- Added `SystemApis` folder (under `PieMapKit_SharedStorage`) for storing wrapper modules for event objects (e.g. `BindableEvent`).
+- Converted lighting remote event to [`BelovedRemote`](https://github.com/MarioChao/beloved-remote).
+
+Updated ScopedCollection to v1.0.1 and ContainerMechanic to v0.2.1, which contains small optimizations.
+
+Added a `PhysicsSteppingMethod` warning reminder when setting up the map kit.
+
 ## [v1.9.7] Synchronized spinners | 2026/11/07 (2)
 
 Added new `SyncedSpinnerConstraint` tag.

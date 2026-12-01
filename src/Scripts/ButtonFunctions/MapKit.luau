@@ -158,7 +158,10 @@ setUpMapKitContainers = function(): {Instance}
 end
 
 setUpMapKitProperties = function()
-	warn("If you haven't, please enable TouchesUseCollisionGroups in Workspace!")
+	warn(
+		"If you haven't, please enable TouchesUseCollisionGroups in Workspace!"
+		.. "\nAlso, set PhysicsSteppingMethod of Workspace to Fixed!"
+	)
 end
 
 insertMapKit = function(mapKit: Instance): {Instance}

@@ -12,10 +12,11 @@ local RunService = game:GetService("RunService")
 
 ---------- Imports ----------
 
-local LightingModules = script.Parent
-local LightingTypes = require(LightingModules:WaitForChild("Types"))
+local _LightingModules = script.Parent
+local LightingTypes = require(_LightingModules:WaitForChild("Types"))
 
-local _OtherModules = LightingModules.Parent:WaitForChild("OtherModules")
+local _OtherModules = _LightingModules.Parent:WaitForChild("OtherModules")
+local BelovedRemote = require(_OtherModules:WaitForChild("BelovedRemote"))
 local InstanceTween = require(_OtherModules:WaitForChild("InstanceTween"))
 
 
@@ -28,17 +29,6 @@ type LightingProperties = LightingTypes.LightingProperties
 ---------- Constants ----------
 
 local Constants = {}
-Constants.lightingRemoteEvent = script.Parent:WaitForChild("LightingRemoteEvent")
-Constants.remoteEventStrings = {
-    server = {
-        playerConnected = "Player Connected",
-    },
-    client = {
-        updateLighting = "Update Lighting",
-    },
-}
-table.freeze(Constants.remoteEventStrings)
-
 Constants.defaultLightingProperties = {
 	Ambient = Color3.fromRGB(70, 70, 70),
 	Brightness = 3,
@@ -89,7 +79,6 @@ table.freeze(Constants)
 ---------- Globals ----------
 
 local Globals = {}
-Globals.playerConnected = {} :: {[Player]: boolean}
 
 Globals.lastAppliedLightingConfig = nil :: LightingConfigType?
 
@@ -208,27 +197,6 @@ updateSky = function(sky: Sky?, tweenInfo: TweenInfo)
 end
 
 
------ Main -----
-
-local function main()
-	if RunService:IsServer() then
-		Constants.lightingRemoteEvent.OnServerEvent:Connect(function(player: Player, mode: string)
-			if mode == Constants.remoteEventStrings.server.playerConnected then
-				Globals.playerConnected[player] = true
-			end
-		end)
-		Players.PlayerRemoving:Connect(function(player: Player)
-			Globals.playerConnected[player] = nil
-		end)
-	end
-end
-
-
----------- Calling function ----------
-
-task.defer(main)
-
-
 ---------- Module ----------
 
 local UpdateLightingModule = {}
@@ -242,15 +210,7 @@ function UpdateLightingModule.applyLightingConfig(lightingConfig: LightingConfig
 	end
 	if RunService:IsServer() then
 		if specificPlayer then
-			task.defer(function()
-				local startTime = time()
-				while not Globals.playerConnected[specificPlayer] and time() - startTime < 5 do
-					task.wait()
-				end
-				if Globals.playerConnected[specificPlayer] then
-					Constants.lightingRemoteEvent:FireClient(specificPlayer, Constants.remoteEventStrings.client.updateLighting, lightingConfig)
-				end
-			end)
+			BelovedRemote.fire_toClient("Update Lighting", specificPlayer, lightingConfig)
 		else
 			local instantTween = TweenInfo.new(0)
 			updateAtmosphere(lightingConfig.Atmosphere, instantTween)

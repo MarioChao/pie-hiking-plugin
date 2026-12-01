@@ -50,6 +50,13 @@ function Module.setScreenGuiAutoScale(screenGui: ScreenGui, uiScale: UIScale, un
     autoScaleScreenGui(screenGui, uiScale, unitSize, scaleRange)
 end
 
+function Module.clearScreenGuiAutoScale(screenGui: ScreenGui)
+    if Globals.screenGui_sizeChangedConnection[screenGui] then
+        (Globals.screenGui_sizeChangedConnection[screenGui] :: RBXScriptConnection):Disconnect()
+        Globals.screenGui_sizeChangedConnection[screenGui] = nil
+    end
+end
+
 
 ---------- Return module ----------
 

@@ -1,6 +1,6 @@
 --!strict
 
--- Dream Maps Module
+-- Dream Maps
 
 
 ---------- Services ----------
@@ -39,53 +39,53 @@ local onMapRemoved
 ----- Dreams -----
 
 getIsDreamFolder = function(object: Instance): boolean
-	return object and (object:HasTag(Constants.dreamFolderTagName) or object:GetAttribute("DreamDifficulty") ~= nil)
+    return object and (object:HasTag(Constants.dreamFolderTagName) or object:GetAttribute("DreamDifficulty") ~= nil)
 end
 
 
 ----- Maps -----
 
 onMapAdded = function(map: Instance)
-	-- Validate dream
-	local dreamFolder = map.Parent
-	if not (dreamFolder and getIsDreamFolder(dreamFolder)) then
-		return
-	end
+    -- Validate dream
+    local dreamFolder = map.Parent
+    if not (dreamFolder and getIsDreamFolder(dreamFolder)) then
+        return
+    end
 
-	-- Store dream
-	Globals.dreamFolder_isStored[dreamFolder] = true
+    -- Store dream
+    Globals.dreamFolder_isStored[dreamFolder] = true
 
-	-- Fire event
-	Constants.dreamAdded_BE:Fire(dreamFolder)
+    -- Fire event
+    Constants.dreamAdded_BE:Fire(dreamFolder)
 end
 
 onMapRemoved = function(map: Instance)
-	-- Validate dream
-	local dreamFolder = map.Parent
-	if not (dreamFolder and getIsDreamFolder(dreamFolder)) then
-		return
-	end
+    -- Validate dream
+    local dreamFolder = map.Parent
+    if not (dreamFolder and getIsDreamFolder(dreamFolder)) then
+        return
+    end
 
-	-- Remove dream
-	Globals.dreamFolder_isStored[dreamFolder] = nil
+    -- Remove dream
+    Globals.dreamFolder_isStored[dreamFolder] = nil
 
-	-- Fire event
-	Constants.dreamRemoved_BE:Fire(dreamFolder)
+    -- Fire event
+    Constants.dreamRemoved_BE:Fire(dreamFolder)
 end
 
 
 ----- Main -----
 
 local function main()
-	-- Tags
-	local tagged = CollectionService:GetTagged(Constants.mapTagName)
-	task.defer(function()
-		for _, object in tagged do
-			onMapAdded(object)
-		end
-	end)
-	CollectionService:GetInstanceAddedSignal(Constants.mapTagName):Connect(onMapAdded)
-	CollectionService:GetInstanceRemovedSignal(Constants.mapTagName):Connect(onMapRemoved)
+    -- Tags
+    local tagged = CollectionService:GetTagged(Constants.mapTagName)
+    task.defer(function()
+        for _, object in tagged do
+            onMapAdded(object)
+        end
+    end)
+    CollectionService:GetInstanceAddedSignal(Constants.mapTagName):Connect(onMapAdded)
+    CollectionService:GetInstanceRemovedSignal(Constants.mapTagName):Connect(onMapRemoved)
 end
 
 
@@ -111,13 +111,13 @@ DreamMaps.dreamRemoved = Constants.dreamRemoved_BE
 ----- Module functions -----
 
 function DreamMaps.getAllDreams()
-	local result = {}
-	for dreamFolder, isStored in Globals.dreamFolder_isStored do
-		if isStored then
-			table.insert(result, dreamFolder)
-		end
-	end
-	return result
+    local result = {}
+    for dreamFolder, isStored in Globals.dreamFolder_isStored do
+        if isStored then
+            table.insert(result, dreamFolder)
+        end
+    end
+    return result
 end
 
 

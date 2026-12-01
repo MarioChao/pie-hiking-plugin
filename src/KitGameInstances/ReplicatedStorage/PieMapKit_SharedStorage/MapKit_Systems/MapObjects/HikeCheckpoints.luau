@@ -110,20 +110,31 @@ onCharacterAdded = function(character: Model, player: Player)
 
 	-- Validate humanoid root part
 	local humanoidRootPart = character:WaitForChild("HumanoidRootPart", 5) :: BasePart
-	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	local humanoid = character:FindFirstChildWhichIsA("Humanoid")
 	if not (humanoidRootPart and humanoid) then
 		return
 	end
 
-	-- Delay a bit to allow Roblox default spawn position to process
-	task.wait(0.3)
+	-- Delay to allow Roblox default spawn position to process
+	local hasWaited = false
+	while not character:IsDescendantOf(workspace) do
+		if player.Character ~= character then
+			warn(`[Hike Checkpoints]: Character removed while waiting.`)
+			return
+		end
+		if not hasWaited then
+			print(`[Hike Checkpoints]: Waiting for character under workspace.`)
+			hasWaited = true
+		end
+		task.wait()
+	end
+	task.wait()
 
 	-- Move player to checkpoint
-	local checkpointCFrame = checkpointPart.CFrame
-	checkpointCFrame += Vector3.new(0, checkpointPart.Size.Y / 2, 0)
-	checkpointCFrame += Vector3.new(0, humanoid.HipHeight, 0)
-	humanoidRootPart:PivotTo(checkpointCFrame)
-	-- character:PivotTo(checkpointCFrame)
+	local targetCFrame = checkpointPart.CFrame
+	targetCFrame += Vector3.new(0, checkpointPart.Size.Y / 2, 0)
+	targetCFrame += Vector3.new(0, humanoid.HipHeight, 0)
+	humanoidRootPart:PivotTo(targetCFrame)
 end
 
 onPlayerAdded = function(player: Player)
@@ -147,13 +158,11 @@ end
 
 allPlayerEvents = function()
 	local players = Players:GetPlayers()
-	task.defer(function()
-		for _, player in players do
-			onPlayerAdded(player)
-		end
-	end)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in players do
+		task.defer(onPlayerAdded, player)
+	end
 end
 
 
@@ -200,7 +209,9 @@ function Module.start()
 end
 
 function Module.terminate()
-	onPlayerRemoving(Players.LocalPlayer)
+	if RunService:IsClient() then
+		onPlayerRemoving(Players.LocalPlayer)
+	end
 end
 
 
